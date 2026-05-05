@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chem Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.18);
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #484f58;
+    --accent: #58a6ff;
+    --accent-glow: rgba(88,166,255,0.15);
+    --green: #3fb950;
+    --green-bg: rgba(63,185,80,0.12);
+    --red: #f85149;
+    --red-bg: rgba(248,81,73,0.12);
+    --yellow: #d29922;
+    --yellow-bg: rgba(210,153,34,0.12);
+    --purple: #bc8cff;
+    --purple-bg: rgba(188,140,255,0.12);
+    --teal: #39d353;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(88,166,255,0.04) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 20%, rgba(188,140,255,0.04) 0%, transparent 50%);
+  }
+
+  #app {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeUp 0.3s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Header ── */
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo-text span { color: var(--accent); }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-hover); }
+
+  /* ── Topic Grid ── */
+  .topic-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 1.5rem 0;
+  }
+  .topic-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .topic-card:hover {
+    border-color: var(--accent);
+    background: rgba(88,166,255,0.05);
+    transform: translateY(-2px);
+  }
+  .topic-card:active { transform: translateY(0); }
+  .topic-icon {
+    font-size: 22px;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .topic-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+    font-family: var(--mono);
+  }
+  .topic-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* ── Instructions ── */
+  .inst-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+  .step-list { list-style: none; }
+  .step-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .step-num {
+    background: var(--accent-glow);
+    color: var(--accent);
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--surface2); border-color: var(--border-hover); }
+  .btn:active { transform: scale(0.98); }
+  .btn-accent {
+    background: var(--accent);
+    color: #0d1117;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-accent:hover { opacity: 0.88; background: var(--accent); }
+
+  /* ── Quiz screen ── */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--sans);
+    padding: 0;
+    display: flex; align-items: center; gap: 4px;
+    transition: color 0.15s;
+  }
+  .back-btn:hover { color: var(--text); }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .badge-blue { background: var(--accent-glow); color: var(--accent); }
+  .badge-yellow { background: var(--yellow-bg); color: var(--yellow); }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-purple { background: var(--purple-bg); color: var(--purple); }
+
+  .score-live {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* ── Progress bar ── */
+  .progress-track {
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 99px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--purple));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── Question box ── */
+  .question-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+  .q-number {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  /* ── Options ── */
+  .options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .option {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--sans);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .option-letter {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    min-width: 16px;
+    font-weight: 700;
+  }
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+  }
+  .option.correct {
+    border-color: var(--green);
+    background: var(--green-bg);
+    color: var(--green);
+  }
+  .option.correct .option-letter { color: var(--green); }
+  .option.wrong {
+    border-color: var(--red);
+    background: var(--red-bg);
+    color: var(--red);
+  }
+  .option.wrong .option-letter { color: var(--red); }
+  .option:disabled { cursor: default; }
+
+  /* ── Hint ── */
+  .hint-btn {
+    background: none;
+    border: none;
+    color: var(--yellow);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--sans);
+    padding: 0;
+    opacity: 0.8;
+    transition: opacity 0.15s;
+  }
+  .hint-btn:hover { opacity: 1; }
+  .hint-box {
+    background: var(--yellow-bg);
+    border: 1px solid rgba(210,153,34,0.25);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--yellow);
+    margin-top: 8px;
+    display: none;
+    line-height: 1.5;
+  }
+  .hint-box.show { display: block; animation: fadeUp 0.2s ease; }
+
+  /* ── Explanation ── */
+  .explanation {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    display: none;
+    margin-top: 10px;
+  }
+  .explanation.show { display: block; animation: fadeUp 0.2s ease; }
+  .explanation strong { color: var(--text); }
+
+  /* ── Results screen ── */
+  .results-header {
+    text-align: center;
+    padding: 2rem 0 1rem;
+  }
+  .results-score {
+    font-family: var(--mono);
+    font-size: 56px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .results-label {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+  .stat-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 20px;
+    text-align: center;
+    min-width: 90px;
+  }
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .action-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .new-hs {
+    text-align: center;
+    font-size: 13px;
+    color: var(--green);
+    margin-bottom: 1rem;
+    font-family: var(--mono);
+  }
+  .hs-area {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 1.5rem;
+    font-family: var(--mono);
+    line-height: 1.8;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  /* ── Misc ── */
+  h1 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .subtitle { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem; }
+
+  @media (max-width: 480px) {
+    .topic-grid { grid-template-columns: 1fr; }
+    .stat-row { flex-wrap: wrap; }
+    .results-score { font-size: 44px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME SCREEN -->
+  <div id="s-home" class="screen active">
+    <div class="logo">
+      <div class="logo-icon">⚗️</div>
+      <div class="logo-text">Chem<span>Quest</span></div>
+    </div>
+
+    <h1>Chemistry Concept Game</h1>
+    <p class="subtitle">Test your knowledge across stoichiometry, periodic trends, and chemical bonding. Answer questions, earn points, and master the fundamentals.</p>
+
+    <div class="card">
+      <div class="inst-title">How to play</div>
+      <ul class="step-list">
+        <li><span class="step-num">1</span>Choose a topic below to start a 5-question round.</li>
+        <li><span class="step-num">2</span>Select your answer from four options.</li>
+        <li><span class="step-num">3</span>Use the hint if stuck — it costs 5 points.</li>
+        <li><span class="step-num">4</span>Correct = 10 pts (or 5 with hint). Wrong = 0 pts.</li>
+        <li><span class="step-num">5</span>Read explanations after each answer to learn!</li>
+      </ul>
+    </div>
+
+    <p class="inst-title" style="margin-top: 1.5rem; margin-bottom: 0;">Choose a topic</p>
+    <div class="topic-grid">
+      <div class="topic-card" onclick="startTopic('stoich')">
+        <span class="topic-icon">⚖️</span>
+        <div class="topic-name">Stoichiometry</div>
+        <div class="topic-desc">Mole ratios, limiting reagents, yield calculations</div>
+      </div>
+      <div class="topic-card" onclick="startTopic('trends')">
+        <span class="topic-icon">📊</span>
+        <div class="topic-name">Periodic Trends</div>
+        <div class="topic-desc">Atomic radius, ionization energy, electronegativity</div>
+      </div>
+      <div class="topic-card" onclick="startTopic('bonding')">
+        <span class="topic-icon">🔗</span>
+        <div class="topic-name">Chemical Bonding</div>
+        <div class="topic-desc">Ionic, covalent, metallic, intermolecular forces</div>
+      </div>
+      <div class="topic-card" onclick="startTopic('mixed')">
+        <span class="topic-icon">🎲</span>
+        <div class="topic-name">Mixed Challenge</div>
+        <div class="topic-desc">All topics — for the true chemistry champion</div>
+      </div>
+    </div>
+
+    <div id="hs-home" class="hs-area" style="display:none;"></div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="s-quiz" class="screen">
+    <div class="quiz-header">
+      <button class="back-btn" onclick="goHome()">← Topics</button>
+      <span id="q-badge" class="badge badge-blue"></span>
+      <span id="q-counter" style="font-size:12px; color: var(--text-dim); font-family: var(--mono);"></span>
+      <span id="q-score-live" class="score-live"></span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+    <div class="question-box">
+      <div class="q-number" id="q-num-label"></div>
+      <div id="q-text"></div>
+    </div>
+
+    <div class="options" id="q-options"></div>
+
+    <button class="hint-btn" id="hint-btn" onclick="showHint()">💡 Show hint (−5 pts)</button>
+    <div class="hint-box" id="hint-box"></div>
+    <div class="explanation" id="explanation"></div>
+
+    <div id="next-wrap" style="display:none; margin-top: 1rem;">
+      <button class="btn btn-accent" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="s-results" class="screen">
+    <div class="results-header">
+      <div class="results-score" id="r-score"></div>
+      <div class="results-label" id="r-label"></div>
+      <div id="r-newhs" class="new-hs" style="display:none;">🏆 New high score!</div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-val" id="r-correct"></div><div class="stat-lbl">Correct</div></div>
+        <div class="stat-box"><div class="stat-val" id="r-wrong"></div><div class="stat-lbl">Wrong</div></div>
+        <div class="stat-box"><div class="stat-val" id="r-pct"></div><div class="stat-lbl">Accuracy</div></div>
+      </div>
+      <div class="action-row">
+        <button class="btn" onclick="goHome()">Change topic</button>
+        <button class="btn btn-accent" onclick="restartSame()">Play again</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div id="hs-results" class="hs-area"></div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = {
+  stoich: [
+    {
+      q: "In the reaction 2H₂ + O₂ → 2H₂O, how many moles of water are produced from 4 moles of H₂ (assuming excess O₂)?",
+      opts: ["2 mol", "4 mol", "6 mol", "8 mol"],
+      ans: 1,
+      hint: "The mole ratio of H₂ to H₂O is 2:2, which simplifies to 1:1.",
+      exp: "The balanced equation shows a 1:1 mole ratio between H₂ and H₂O. So 4 mol H₂ produces 4 mol H₂O."
+    },
+    {
+      q: "Which reagent is the limiting reagent if 3 mol N₂ reacts with 6 mol H₂? (N₂ + 3H₂ → 2NH₃)",
+      opts: ["N₂", "H₂", "Both are equal", "NH₃"],
+      ans: 1,
+      hint: "3 mol N₂ requires 3 × 3 = 9 mol H₂ to fully react.",
+      exp: "3 mol N₂ needs 9 mol H₂, but only 6 mol H₂ is available. H₂ is consumed first — it is the limiting reagent."
+    },
+    {
+      q: "The molar mass of CaCO₃ is approximately:",
+      opts: ["56 g/mol", "74 g/mol", "100 g/mol", "120 g/mol"],
+      ans: 2,
+      hint: "Ca = 40, C = 12, O₃ = 48. Add them together.",
+      exp: "Ca (40) + C (12) + 3×O (48) = 100 g/mol."
+    },
+    {
+      q: "If a reaction has a theoretical yield of 25 g and an actual yield of 20 g, what is the percent yield?",
+      opts: ["75%", "80%", "85%", "125%"],
+      ans: 1,
+      hint: "Percent yield = (actual ÷ theoretical) × 100",
+      exp: "(20 ÷ 25) × 100 = 80%. Percent yield measures reaction efficiency."
+    },
+    {
+      q: "Avogadro's number (6.022 × 10²³) represents the number of particles in:",
+      opts: ["1 gram of any substance", "1 mole of any substance", "1 liter of gas at STP", "1 equivalent of any acid"],
+      ans: 1,
+      hint: "The mole is the SI unit for amount of substance.",
+      exp: "One mole of any substance contains exactly 6.022 × 10²³ particles (atoms, molecules, ions, etc.)."
+    },
+    {
+      q: "How many grams of CO₂ (MM = 44 g/mol) are produced from burning 2 moles of CH₄? (CH₄ + 2O₂ → CO₂ + 2H₂O)",
+      opts: ["22 g", "44 g", "88 g", "176 g"],
+      ans: 2,
+      hint: "1 mol CH₄ produces 1 mol CO₂. Then convert moles to grams.",
+      exp: "2 mol CH₄ → 2 mol CO₂. Mass = 2 × 44 g/mol = 88 g."
+    },
+    {
+      q: "What is the empirical formula of a compound that is 40% C, 6.7% H, and 53.3% O by mass?",
+      opts: ["CH₂O", "C₂H₄O₂", "C₃H₆O₃", "CHO"],
+      ans: 0,
+      hint: "Divide each % by atomic mass to get mole ratios, then simplify.",
+      exp: "C: 40/12 = 3.33, H: 6.7/1 = 6.7, O: 53.3/16 = 3.33. Simplest ratio = 1:2:1 → CH₂O."
+    }
+  ],
+  trends: [
+    {
+      q: "Which of the following elements has the largest atomic radius?",
+      opts: ["Li", "Na", "K", "Rb"],
+      ans: 3,
+      hint: "Atomic radius increases as you go down a group.",
+      exp: "Rb is furthest down Group 1. More electron shells = larger atomic radius."
+    },
+    {
+      q: "Which trend correctly describes ionization energy across Period 3 (Na → Ar)?",
+      opts: ["Decreases across the period", "Increases across the period", "Stays constant", "Increases then decreases"],
+      ans: 1,
+      hint: "Across a period, nuclear charge increases while shielding stays similar.",
+      exp: "Ionization energy generally increases left to right across a period due to increasing nuclear charge pulling electrons tighter."
+    },
+    {
+      q: "The most electronegative element on the periodic table is:",
+      opts: ["Oxygen", "Chlorine", "Fluorine", "Nitrogen"],
+      ans: 2,
+      hint: "It is in Period 2, Group 17.",
+      exp: "Fluorine (F) is the most electronegative element (Pauling scale: 3.98). It has high nuclear charge and a small atomic radius."
+    },
+    {
+      q: "Which property increases going DOWN a group in the periodic table?",
+      opts: ["Ionization energy", "Electronegativity", "Atomic radius", "Electron affinity"],
+      ans: 2,
+      hint: "More electron shells → atoms are bigger.",
+      exp: "Atomic radius increases down a group because each new period adds an electron shell, increasing distance from the nucleus to valence electrons."
+    },
+    {
+      q: "Metallic character in the periodic table:",
+      opts: ["Increases left to right across a period", "Increases top to bottom in a group", "Decreases top to bottom in a group", "Is highest among noble gases"],
+      ans: 1,
+      hint: "Metals are on the left side and bottom of the periodic table.",
+      exp: "Metallic character increases going down a group (more shielding, easier to lose electrons) and decreases left to right across a period."
+    },
+    {
+      q: "Which pair correctly orders atoms from smallest to largest atomic radius?",
+      opts: ["F < Cl < Br", "Br < Cl < F", "Cl < F < Br", "F < Br < Cl"],
+      ans: 0,
+      hint: "Size increases down a group. F is period 2, Cl is period 3, Br is period 4.",
+      exp: "F (period 2) < Cl (period 3) < Br (period 4). Each element adds a new electron shell going down Group 17."
+    },
+    {
+      q: "Why does ionization energy dip slightly from N to O in Period 2?",
+      opts: ["O has fewer protons", "N has a half-filled, stable 2p subshell", "O has more electrons", "N is more electronegative"],
+      ans: 1,
+      hint: "Half-filled subshells have extra stability — consider electron configuration.",
+      exp: "N has a half-filled 2p³ subshell (one electron per orbital) which is extra stable. Removing an electron from N takes more energy than from O, despite O having higher nuclear charge."
+    }
+  ],
+  bonding: [
+    {
+      q: "Which type of bond forms between a metal and a nonmetal?",
+      opts: ["Covalent bond", "Ionic bond", "Metallic bond", "Hydrogen bond"],
+      ans: 1,
+      hint: "Think about electron transfer vs. sharing.",
+      exp: "Metals transfer electrons to nonmetals, creating oppositely charged ions. The electrostatic attraction between these ions is an ionic bond."
+    },
+    {
+      q: "Which molecule has a polar covalent bond?",
+      opts: ["H₂", "Cl₂", "HCl", "N₂"],
+      ans: 2,
+      hint: "Polarity arises from differences in electronegativity between two bonded atoms.",
+      exp: "HCl is polar because Cl is much more electronegative than H, creating a partial negative charge on Cl and partial positive charge on H."
+    },
+    {
+      q: "What type of intermolecular force causes water's unusually high boiling point?",
+      opts: ["London dispersion forces", "Dipole-dipole interactions", "Hydrogen bonding", "Ionic bonds"],
+      ans: 2,
+      hint: "Water molecules form this interaction between O–H groups.",
+      exp: "Hydrogen bonds form between the δ+ H of one water molecule and lone pairs on the δ– O of another. These strong forces give water a high boiling point."
+    },
+    {
+      q: "In a metallic bond, what do the valence electrons do?",
+      opts: ["Transfer completely to other atoms", "Share between exactly two atoms", "Delocalize across a sea of metal cations", "Form discrete molecules"],
+      ans: 2,
+      hint: "This explains why metals conduct electricity.",
+      exp: "In metallic bonding, valence electrons form a 'sea' of delocalized electrons. This explains metals' electrical conductivity, malleability, and luster."
+    },
+    {
+      q: "Which molecule has trigonal planar geometry?",
+      opts: ["NH₃", "H₂O", "BF₃", "CH₄"],
+      ans: 2,
+      hint: "Look for a central atom with 3 bonding pairs and no lone pairs.",
+      exp: "BF₃ has boron bonded to 3 fluorines with no lone pairs on B. VSEPR predicts trigonal planar geometry with 120° bond angles."
+    },
+    {
+      q: "What is the bond order of O₂ (molecular oxygen)?",
+      opts: ["1", "2", "3", "1.5"],
+      ans: 1,
+      hint: "Count the number of bonding pairs between the two O atoms.",
+      exp: "O₂ has a double bond (O=O), so its bond order is 2. Each oxygen contributes 6 valence electrons and they share two pairs."
+    },
+    {
+      q: "Which statement about London dispersion forces is correct?",
+      opts: ["They only act between polar molecules", "They are stronger than ionic bonds", "They arise from temporary dipoles in all molecules", "They require hydrogen atoms"],
+      ans: 2,
+      hint: "These forces exist in ALL molecules, even nonpolar ones like noble gases.",
+      exp: "London dispersion forces result from momentary fluctuations in electron distribution that create temporary dipoles. They act between all molecules and increase with molar mass."
+    }
+  ]
+};
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let state = {};
+let highScores = {};
+
+const topicNames = {
+  stoich: 'Stoichiometry',
+  trends: 'Periodic Trends',
+  bonding: 'Chemical Bonding',
+  mixed: 'Mixed Challenge'
+};
+const topicBadge = {
+  stoich: 'badge-blue',
+  trends: 'badge-yellow',
+  bonding: 'badge-green',
+  mixed: 'badge-purple'
+};
+
+function getQuestions(topic) {
+  if (topic === 'mixed') {
+    let all = [];
+    ['stoich', 'trends', 'bonding'].forEach(t => {
+      QUESTIONS[t].forEach(q => all.push({ ...q, _topic: t }));
+    });
+    return shuffle(all).slice(0, 5);
+  }
+  return shuffle(QUESTIONS[topic]).slice(0, 5);
+}
+
+function startTopic(topic) {
+  state = {
+    topic,
+    questions: getQuestions(topic),
+    idx: 0,
+    score: 0,
+    correct: 0,
+    wrong: 0,
+    hintUsed: false
+  };
+  renderQuestion();
+  show('s-quiz');
+}
+
+function renderQuestion() {
+  const q = state.questions[state.idx];
+  const total = state.questions.length;
+  const t = q._topic || state.topic;
+
+  document.getElementById('q-badge').textContent = topicNames[t];
+  document.getElementById('q-badge').className = 'badge ' + topicBadge[t];
+  document.getElementById('q-counter').textContent = `${state.idx + 1}/${total}`;
+  document.getElementById('q-score-live').textContent = `${state.score} pts`;
+  document.getElementById('progress-fill').style.width = `${(state.idx / total) * 100}%`;
+  document.getElementById('q-num-label').textContent = `Question ${state.idx + 1}`;
+  document.getElementById('q-text').innerHTML = q.q;
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${o}`;
+    btn.onclick = () => selectAnswer(i);
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('hint-btn').style.display = 'inline';
+  document.getElementById('hint-box').className = 'hint-box';
+  document.getElementById('hint-box').textContent = '';
+  document.getElementById('explanation').className = 'explanation';
+  document.getElementById('explanation').innerHTML = '';
+  document.getElementById('next-wrap').style.display = 'none';
+  state.hintUsed = false;
+}
+
+function showHint() {
+  const q = state.questions[state.idx];
+  document.getElementById('hint-box').className = 'hint-box show';
+  document.getElementById('hint-box').textContent = '💡 ' + q.hint;
+  document.getElementById('hint-btn').style.display = 'none';
+  state.hintUsed = true;
+}
+
+function selectAnswer(chosen) {
+  const q = state.questions[state.idx];
+  const btns = document.querySelectorAll('.option');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.ans) btn.classList.add('correct');
+    else if (i === chosen) btn.classList.add('wrong');
+  });
+
+  const isCorrect = chosen === q.ans;
+  const pts = isCorrect ? (state.hintUsed ? 5 : 10) : 0;
+  state.score += pts;
+  if (isCorrect) state.correct++; else state.wrong++;
+
+  document.getElementById('q-score-live').textContent = `${state.score} pts`;
+  document.getElementById('hint-btn').style.display = 'none';
+
+  const exp = document.getElementById('explanation');
+  exp.className = 'explanation show';
+  exp.innerHTML = `<strong>${isCorrect ? '✓ Correct!' : '✗ Incorrect.'}</strong> ${q.exp}${pts > 0 ? ` <em style="color:var(--accent)">+${pts} pts</em>` : ''}`;
+
+  document.getElementById('next-wrap').style.display = 'block';
+}
+
+function nextQuestion() {
+  state.idx++;
+  if (state.idx >= state.questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  const total = state.questions.length;
+  const pct = Math.round((state.correct / total) * 100);
+  const label = pct === 100 ? '🏆 Perfect score! You nailed it.' :
+                pct >= 80  ? '⭐ Excellent work!' :
+                pct >= 60  ? '👍 Good effort — keep practicing!' :
+                             '📚 Review the concepts and try again.';
+
+  document.getElementById('r-score').textContent = `${state.score} pts`;
+  document.getElementById('r-label').textContent = label;
+  document.getElementById('r-correct').textContent = state.correct;
+  document.getElementById('r-wrong').textContent = state.wrong;
+  document.getElementById('r-pct').textContent = `${pct}%`;
+
+  const prev = highScores[state.topic] || 0;
+  const newHs = document.getElementById('r-newhs');
+  if (state.score > prev) {
+    highScores[state.topic] = state.score;
+    newHs.style.display = 'block';
+  } else {
+    newHs.style.display = 'none';
+  }
+
+  renderHsArea('hs-results');
+  renderHsArea('hs-home');
+  show('s-results');
+}
+
+function renderHsArea(id) {
+  const el = document.getElementById(id);
+  const keys = Object.keys(highScores);
+  if (keys.length === 0) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = '<div style="margin-bottom:6px;color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:1px;">Best scores</div>' +
+    keys.map(k => `${topicNames[k]}: <span style="color:var(--accent)">${highScores[k]} pts</span>`).join('&nbsp;&nbsp;·&nbsp;&nbsp;');
+}
+
+function goHome() {
+  renderHsArea('hs-home');
+  const area = document.getElementById('hs-home');
+  area.style.display = Object.keys(highScores).length > 0 ? 'block' : 'none';
+  show('s-home');
+}
+
+function restartSame() { startTopic(state.topic); }
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
